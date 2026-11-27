@@ -33,6 +33,8 @@ class Config:
         """Construct database URI from environment variables with intelligent fallback."""
         db_url = os.environ.get('DATABASE_URL')
         if db_url:
+            if db_url.startswith('postgres://'):
+                db_url = db_url.replace('postgres://', 'postgresql://', 1)
             return db_url
         
         user = os.environ.get('DB_USER')

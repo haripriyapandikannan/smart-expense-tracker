@@ -98,10 +98,21 @@ def create_app(config_name=None):
             return jsonify({'success': False, 'error': 'CSRF token is missing or invalid. Please refresh the page.'}), 400
         return render_template('404.html', error_title='Security Validation Failed (CSRF)', error_message='Your session token expired or is invalid. Please refresh and try again.'), 400
 
-    # Auto-create tables if running development with SQLite
+    # Auto-create tables if running development with SQLite and create default user
     with app.app_context():
         try:
             db.create_all()
+            from app.models.user import User
+            if User.query.first() is None:
+                demo_user = User(
+                    name="Haripriya",
+                    email="demo@example.com",
+                    currency="INR"
+                )
+                demo_user.set_password("Password123")
+                db.session.add(demo_user)
+                db.session.commit()
+                app.logger.info("Auto-seeded demo user: demo@example.com")
         except Exception as ex:
             app.logger.warning(f"Database auto-creation check: {ex}")
 
