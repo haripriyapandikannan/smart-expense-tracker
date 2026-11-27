@@ -5,6 +5,7 @@ app = create_app(os.environ.get('FLASK_ENV', 'development'))
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
-    debug = os.environ.get('FLASK_DEBUG', '1') == '1'
-    print(f" * Starting Smart Expense Tracker on http://127.0.0.1:{port} (Debug={debug})")
-    app.run(host='127.0.0.1', port=port, debug=debug)
+    host = os.environ.get('HOST', '0.0.0.0')
+    debug = os.environ.get('FLASK_DEBUG', '0') == '1'
+    print(f" * Starting Smart Expense Tracker on http://{host}:{port} (Debug={debug})")
+    app.run(host=host, port=port, debug=debug)
