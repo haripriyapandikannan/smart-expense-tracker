@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Smart Expense Tracker{% endblock %} | Personal Finance Dashboard</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-wrapper">
+        <!-- Sidebar Navigation -->
+        {% if current_user.is_authenticated %}
+        <aside class="app-sidebar">
+            <div class="sidebar-header">
+                <a href="{{ url_for('dashboard.index') }}" class="sidebar-brand">
+                    <div class="brand-icon">
+                        <i class="bi bi-wallet2"></i>
+                    </div>
+                    <div>
+                        <div>SmartSpend</div>
+                        <div style="font-size: 0.65rem; color: #94a3b8; font-weight: 400;">Finance & Analytics</div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="sidebar-nav">
+                <div class="nav-section-title">Core Management</div>
+                <a href="{{ url_for('dashboard.index') }}" class="sidebar-link {% if request.blueprint == 'dashboard' %}active{% endif %}">
+                    <i class="bi bi-grid-1x2-fill"></i> Dashboard
+                </a>
+                <a href="{{ url_for('transactions.index') }}" class="sidebar-link {% if request.blueprint == 'transactions' %}active{% endif %}">
+                    <i class="bi bi-arrow-left-right"></i> Transactions
+                </a>
+                <a href="{{ url_for('budgets.index') }}" class="sidebar-link {% if request.blueprint == 'budgets' %}active{% endif %}">
+                    <i class="bi bi-pie-chart-fill"></i> Monthly Budgets
+                </a>
+
+                <div class="nav-section-title">Intelligence & Planning</div>
+                <a href="{{ url_for('analytics.index') }}" class="sidebar-link {% if request.blueprint == 'analytics' %}active{% endif %}">
+                    <i class="bi bi-graph-up-arrow"></i> Spending Analytics
+                </a>
+                <a href="{{ url_for('goals.index') }}" class="sidebar-link {% if request.blueprint == 'goals' %}active{% endif %}">
+                    <i class="bi bi-piggy-bank-fill"></i> Savings Goals
+                </a>
+                <a href="{{ url_for('reports.index') }}" class="sidebar-link {% if request.blueprint == 'reports' %}active{% endif %}">
+                    <i class="bi bi-file-earmark-bar-graph-fill"></i> Reports & Export
+                </a>
+                <a href="{{ url_for('alerts.index') }}" class="sidebar-link {% if request.blueprint == 'alerts' %}active{% endif %}">
+                    <i class="bi bi-bell-fill"></i> Budget Alerts
+                </a>
+
+                <div class="nav-section-title">Account</div>
+                <a href="{{ url_for('settings.index') }}" class="sidebar-link {% if request.blueprint == 'settings' %}active{% endif %}">
+                    <i class="bi bi-gear-fill"></i> Profile & Settings
+                </a>
+                <a href="{{ url_for('auth.logout') }}" class="sidebar-link text-danger-emphasis">
+                    <i class="bi bi-box-arrow-right"></i> Sign Out
+                </a>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; font-weight: 600;">
+                        {{ current_user.name[:1] | upper }}
+                    </div>
+                    <div class="overflow-hidden">
+                        <div class="text-white text-truncate" style="font-size: 0.85rem; font-weight: 600;">{{ current_user.name }}</div>
+                        <div class="text-secondary text-truncate" style="font-size: 0.725rem;">{{ current_user.email }}</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+        {% endif %}
+
+        <!-- Main Wrapper -->
+        <main class="app-main">
+            {% if current_user.is_authenticated %}
+            <!-- Topbar Header -->
+            <header class="app-topbar">
+                <div class="topbar-left">
+                    <button class="btn btn-sm btn-outline-secondary d-lg-none" id="sidebarToggle" aria-label="Toggle navigation">
+                        <i class="bi bi-list fs-5"></i>
+                    </button>
+                    <span class="d-none d-md-inline text-muted" style="font-size: 0.875rem;">
+                        <i class="bi bi-geo-alt-fill text-danger me-1"></i> Asia/Kolkata (IST) &bull; Currency: <strong>INR (₹)</strong>
+                    </span>
+                </div>
+
+                <div class="topbar-right">
+                    <!-- Quick Add Transaction Button -->
+                    <button class="btn btn-sm btn-success-custom d-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#quickAddModal">
+                        <i class="bi bi-plus-circle-fill"></i>
+                        <span>Add Record</span>
+                    </button>
+
+                    <!-- Notifications Bell -->
+                    <a href="{{ url_for('alerts.index') }}" class="notification-bell" title="Budget Alerts & Notifications">
+                        <i class="bi bi-bell"></i>
+                        <span class="notification-badge d-none" id="topbarAlertBadge">0</span>
+                    </a>
+
+                    <!-- User Profile Dropdown -->
+                    <div class="dropdown">
+                        <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle text-dark" data-bs-toggle="dropdown" aria-expanded="false">
+                            <span class="fw-medium me-1 d-none d-sm-inline" style="font-size: 0.875rem;">{{ current_user.name.split(' ')[0] }}</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                            <li><h6 class="dropdown-header">{{ current_user.email }}</h6></li>
+                            <li><a class="dropdown-item" href="{{ url_for('settings.index') }}"><i class="bi bi-person me-2"></i> Account Settings</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('alerts.index') }}"><i class="bi bi-bell me-2"></i> Notifications</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right me-2"></i> Log Out</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </header>
+            {% endif %}
+
+            <!-- Dynamic Toast Container -->
+            <div id="toastContainer" class="position-fixed top-0 end-0 p-3" style="z-index: 1090;"></div>
+
+            <!-- Page Body Content -->
+            <div class="content-container">
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                  {% if messages %}
+                    {% for category, message in messages %}
+                      <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show alert-custom" role="alert">
+                          <i class="bi bi-info-circle-fill me-2"></i> {{ message }}
+                          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                      </div>
+                    {% endfor %}
+                  {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    {% if current_user.is_authenticated %}
+    <!-- Quick Add Transaction Modal -->
+    <div class="modal fade" id="quickAddModal" tabindex="-1" aria-labelledby="quickAddModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: var(--radius-md);">
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-bold" id="quickAddModalTitle">
+                        <i class="bi bi-plus-circle text-primary me-2"></i>Quick Add Transaction
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="quickAddTransactionForm">
+                    <div class="modal-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium" for="quickTransType">Transaction Type</label>
+                                <select class="form-select" id="quickTransType" required>
+                                    <option value="EXPENSE" selected>Expense</option>
+                                    <option value="INCOME">Income</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium" for="quickTransAmount">Amount (₹)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light">₹</span>
+                                    <input type="number" step="0.01" min="0.01" class="form-control" id="quickTransAmount" placeholder="0.00" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium" for="quickTransCategory">Category</label>
+                                <select class="form-select" id="quickTransCategory" required></select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-medium" for="quickTransPayment">Payment Method</label>
+                                <select class="form-select" id="quickTransPayment" required>
+                                    <option value="UPI" selected>UPI</option>
+                                    <option value="Debit Card">Debit Card</option>
+                                    <option value="Credit Card">Credit Card</option>
+                                    <option value="Cash">Cash</option>
+                                    <option value="Bank Transfer">Bank Transfer</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-medium" for="quickTransDate">Transaction Date</label>
+                                <input type="date" class="form-control" id="quickTransDate" value="{{ kolkata_today.strftime('%Y-%m-%d') }}" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-medium" for="quickTransDesc">Description (Optional)</label>
+                                <input type="text" class="form-control" id="quickTransDesc" placeholder="e.g. Groceries at supermarket" maxlength="255">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top bg-light">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary-custom">
+                            <i class="bi bi-check-lg me-1"></i> Save Transaction
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Common Confirm Delete Modal -->
+    <div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-labelledby="confirmDeleteModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-body text-center p-4">
+                    <div class="text-danger mb-3">
+                        <i class="bi bi-exclamation-triangle-fill" style="font-size: 2.5rem;"></i>
+                    </div>
+                    <h5 class="fw-bold mb-2" id="confirmDeleteModalTitle">Confirm Delete</h5>
+                    <p class="text-muted small mb-4" id="confirmDeleteModalBody">Are you sure you want to proceed?</p>
+                    <div class="d-flex justify-content-center gap-2">
+                        <button type="button" class="btn btn-light px-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-danger px-3" id="confirmDeleteBtn">
+                            <i class="bi bi-trash3 me-1"></i> Delete
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Bootstrap 5 Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Chart.js 4 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+    <!-- Custom Application JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    
+    <script>
+        // Check for unread alerts count on page load
+        {% if current_user.is_authenticated %}
+        fetch('/alerts/api?status=unread')
+            .then(res => res.json())
+            .then(data => {
+                if (data.success && data.unread_count > 0) {
+                    const badge = document.getElementById('topbarAlertBadge');
+                    if (badge) {
+                        badge.textContent = data.unread_count > 99 ? '99+' : data.unread_count;
+                        badge.classList.remove('d-none');
+                    }
+                }
+            })
+            .catch(() => {});
+        {% endif %}
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

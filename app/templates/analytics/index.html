@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+
+{% block title %}Spending Analytics & Projections - Smart Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">Spending Analytics & Insights</h2>
+        <p class="text-muted small mb-0">Deep dive into category distribution, historical trends, and month-end projections</p>
+    </div>
+
+    <!-- Month & Year Selector -->
+    <form method="GET" action="{{ url_for('analytics.index') }}" class="d-flex align-items-center gap-2 bg-white p-2 rounded-3 border shadow-sm">
+        <label for="anaMonthSelect" class="small fw-semibold text-muted text-nowrap mb-0 ms-1">
+            <i class="bi bi-calendar3 me-1"></i> Period:
+        </label>
+        <select name="month" id="anaMonthSelect" class="form-select form-select-sm" onchange="this.form.submit()">
+            {% for m in range(1, 13) %}
+            <option value="{{ m }}" {% if m == selected_month %}selected{% endif %}>
+                {{ ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m-1] }}
+            </option>
+            {% endfor %}
+        </select>
+        <select name="year" id="anaYearSelect" class="form-select form-select-sm" onchange="this.form.submit()">
+            {% for y in range(selected_year - 2, selected_year + 3) %}
+            <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+
+<!-- Highlight Stat Cards Row -->
+<div class="row g-3 mb-4">
+    <!-- 1. Highest Spending Category -->
+    <div class="col-md-3 col-sm-6">
+        <div class="card-metric">
+            <div class="metric-title">
+                <span>Top Category</span>
+                <div class="metric-icon-box bg-expense-light">
+                    <i class="bi bi-trophy"></i>
+                </div>
+            </div>
+            <div class="metric-value fs-4 text-truncate">
+                {{ analytics.highest_category or 'None' }}
+            </div>
+            <div class="metric-subtitle">
+                {% if analytics.highest_category %}
+                {{ analytics.highest_category_amount | inr }} spent
+                {% else %}
+                No expenses recorded
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Average Daily Spending -->
+    <div class="col-md-3 col-sm-6">
+        <div class="card-metric">
+            <div class="metric-title">
+                <span>Daily Spending Velocity</span>
+                <div class="metric-icon-box bg-balance-light">
+                    <i class="bi bi-speedometer"></i>
+                </div>
+            </div>
+            <div class="metric-value fs-4">
+                {{ analytics.average_daily_spending | inr }}
+            </div>
+            <div class="metric-subtitle">
+                Over {{ analytics.elapsed_days }} elapsed days
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Previous Month Comparison -->
+    <div class="col-md-3 col-sm-6">
+        <div class="card-metric">
+            <div class="metric-title">
+                <span>Vs. Previous Month</span>
+                <div class="metric-icon-box {% if analytics.change_direction == 'increase' %}bg-expense-light text-danger{% else %}bg-income-light text-success{% endif %}">
+                    {% if analytics.change_direction == 'increase' %}
+                    <i class="bi bi-arrow-up-right"></i>
+                    {% elif analytics.change_direction == 'decrease' %}
+                    <i class="bi bi-arrow-down-right"></i>
+                    {% else %}
+                    <i class="bi bi-dash"></i>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="metric-value fs-4 {% if analytics.change_direction == 'increase' %}text-danger{% elif analytics.change_direction == 'decrease' %}text-success{% endif %}">
+                {% if analytics.percentage_change is not none %}
+                    {{ analytics.percentage_change }}%
+                {% else %}
+                    N/A
+                {% endif %}
+            </div>
+            <div class="metric-subtitle">
+                {% if analytics.previous_month_expenses > 0 %}
+                Prev: {{ analytics.previous_month_expenses | inr }}
+                {% else %}
+                No previous month data
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Savings Rate -->
+    <div class="col-md-3 col-sm-6">
+        <div class="card-metric">
+            <div class="metric-title">
+                <span>Monthly Net Savings</span>
+                <div class="metric-icon-box bg-income-light">
+                    <i class="bi bi-piggy-bank"></i>
+                </div>
+            </div>
+            <div class="metric-value fs-4 {% if analytics.summary.balance >= 0 %}text-success{% else %}text-danger{% endif %}">
+                {{ analytics.summary.balance | inr }}
+            </div>
+            <div class="metric-subtitle">
+                Savings Rate: <strong>{{ analytics.summary.savings_rate }}%</strong>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Month-End Explainable Linear Forecast Card -->
+<div class="app-card mb-4 border {% if forecast.is_over_budget %}border-danger{% else %}border-info-subtle{% endif %}">
+    <div class="app-card-header">
+        <h5 class="app-card-title">
+            <i class="bi bi-graph-up-arrow text-primary"></i> Month-End Expense Forecasting
+        </h5>
+        <span class="badge bg-light text-muted border">Explainable Velocity Model</span>
+    </div>
+
+    <div class="row g-4 align-items-center">
+        <div class="col-lg-4 border-end-lg">
+            <div class="p-2">
+                <div class="small text-muted text-uppercase fw-semibold mb-1">Projected Month-End Expenses</div>
+                <div class="display-6 fw-bold {% if forecast.is_over_budget %}text-danger{% else %}text-dark{% endif %}">
+                    {{ forecast.projected_expenses | inr }}
+                </div>
+                <div class="mt-2">
+                    {% if forecast.total_budget > 0 %}
+                        {% if forecast.is_over_budget %}
+                        <span class="badge bg-danger">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i> Over Budget by {{ forecast.projected_variance | inr }}
+                        </span>
+                        {% else %}
+                        <span class="badge bg-success">
+                            <i class="bi bi-shield-check me-1"></i> Under Budget by {{ (forecast.total_budget - forecast.projected_expenses) | inr }}
+                        </span>
+                        {% endif %}
+                    {% else %}
+                        <span class="badge bg-secondary">No budget configured for this month</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="row g-3">
+                <div class="col-sm-4">
+                    <div class="small text-muted">Actual Spent So Far</div>
+                    <div class="fw-bold fs-6 text-expense">{{ forecast.actual_expenses | inr }}</div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="small text-muted">Allocated Monthly Budget</div>
+                    <div class="fw-bold fs-6">{{ forecast.total_budget | inr }}</div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="small text-muted">Daily Spending Rate</div>
+                    <div class="fw-bold fs-6">{{ forecast.daily_run_rate | inr }}/day</div>
+                </div>
+            </div>
+
+            <div class="mt-3 p-3 bg-light rounded-3 small text-muted border">
+                <div class="mb-1">
+                    <strong>Model Formula:</strong> <code>Projected = (Recorded Expenses &divide; {{ forecast.elapsed_days }} Elapsed Days) &times; {{ forecast.days_in_month }} Calendar Days</code>
+                </div>
+                <div>{{ forecast.confidence_note }}</div>
+                <div class="fst-italic mt-1" style="font-size: 0.75rem;">
+                    * {{ forecast.disclaimer }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row: Category Breakdown & Six-Month Trend -->
+<div class="row g-4 mb-4">
+    <!-- Category Doughnut -->
+    <div class="col-lg-6">
+        <div class="app-card h-100">
+            <div class="app-card-header">
+                <h5 class="app-card-title">
+                    <i class="bi bi-pie-chart text-primary"></i> Category Spending Breakdown
+                </h5>
+                <span class="badge bg-light text-muted border">{{ ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][selected_month-1] }} {{ selected_year }}</span>
+            </div>
+            <div style="height: 300px; position: relative;">
+                <canvas id="analyticsCategoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6-Month Trend -->
+    <div class="col-lg-6">
+        <div class="app-card h-100">
+            <div class="app-card-header">
+                <h5 class="app-card-title">
+                    <i class="bi bi-graph-up text-primary"></i> 6-Month Income vs Expense Trend
+                </h5>
+                <span class="badge bg-light text-muted border">Multi-Month Run</span>
+            </div>
+            <div style="height: 300px; position: relative;">
+                <canvas id="analyticsTrendChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Row: Budget vs Actual Bar & Automated Insights -->
+<div class="row g-4 mb-4">
+    <!-- Budget vs Actual Bar Chart -->
+    <div class="col-lg-7">
+        <div class="app-card h-100">
+            <div class="app-card-header">
+                <h5 class="app-card-title">
+                    <i class="bi bi-bar-chart-steps text-primary"></i> Budget Limit vs Actual Spending
+                </h5>
+                <span class="badge bg-light text-muted border">Category Comparison</span>
+            </div>
+            {% if budget_data.budgets %}
+            <div style="height: 280px; position: relative;">
+                <canvas id="analyticsComparisonChart"></canvas>
+            </div>
+            {% else %}
+            <div class="empty-state py-5">
+                <div class="empty-state-icon"><i class="bi bi-sliders"></i></div>
+                <div class="empty-state-title">No Category Budgets Configured</div>
+                <div class="empty-state-desc">Configure monthly category budgets to visualize side-by-side limit versus actual performance.</div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Automated Spending Insights -->
+    <div class="col-lg-5">
+        <div class="app-card h-100">
+            <div class="app-card-header">
+                <h5 class="app-card-title">
+                    <i class="bi bi-lightbulb-fill text-warning"></i> Automated Spending Insights
+                </h5>
+                <span class="badge bg-light text-muted border">Calculated</span>
+            </div>
+
+            <div class="d-flex flex-column gap-3">
+                {% for ins in analytics.insights %}
+                <div class="p-3 rounded-3 border d-flex align-items-start gap-3 bg-light">
+                    <div class="fs-4 text-{{ ins.type }}"><i class="bi {{ ins.icon }}"></i></div>
+                    <div class="small text-dark fw-medium">{{ ins.text }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top 5 Largest Expenses -->
+<div class="app-card">
+    <div class="app-card-header">
+        <h5 class="app-card-title">
+            <i class="bi bi-list-ol text-primary"></i> Top 5 Largest Expenses this Month
+        </h5>
+        <span class="badge bg-light text-muted border">Highest Impact</span>
+    </div>
+
+    {% if analytics.top_five_expenses %}
+    <div class="table-responsive">
+        <table class="table app-table mb-0">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th>Payment Method</th>
+                    <th class="text-end">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in analytics.top_five_expenses %}
+                <tr>
+                    <td class="small text-muted">{{ t.transaction_date }}</td>
+                    <td><span class="badge badge-expense">{{ t.category }}</span></td>
+                    <td class="small">{{ t.description or '-' }}</td>
+                    <td class="small text-muted">{{ t.payment_method }}</td>
+                    <td class="text-end fw-bold text-expense">{{ t.amount | inr }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-4 text-muted small">
+        No expense transactions recorded for this month.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    window.ANALYTICS_MONTH = {{ selected_month }};
+    window.ANALYTICS_YEAR = {{ selected_year }};
+</script>
+<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+{% endblock %}

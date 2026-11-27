@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+
+{% block title %}Transactions - Smart Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">Transaction Management</h2>
+        <p class="text-muted small mb-0">Record, filter, search, and manage your income and expense records</p>
+    </div>
+
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('reports.export_transactions_csv', type=selected_type, category=selected_category, q=search_query, start_date=start_date, end_date=end_date, month=selected_month, year=selected_year) }}"
+           class="btn btn-outline-secondary d-flex align-items-center gap-1 shadow-sm"
+           title="Export filtered transactions to CSV">
+            <i class="bi bi-file-earmark-arrow-down"></i>
+            <span>Export CSV</span>
+        </a>
+
+        <button class="btn btn-primary-custom d-flex align-items-center gap-1 shadow-sm" data-bs-toggle="modal" data-bs-target="#addTransactionModal">
+            <i class="bi bi-plus-lg"></i>
+            <span>Add Transaction</span>
+        </button>
+    </div>
+</div>
+
+<!-- Search & Filter Card -->
+<div class="app-card mb-4">
+    <form method="GET" action="{{ url_for('transactions.index') }}" class="row g-2 align-items-end">
+        <!-- Search Query -->
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold text-muted mb-1" for="filterSearch">Search</label>
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-light"><i class="bi bi-search"></i></span>
+                <input type="text" name="q" id="filterSearch" class="form-control" placeholder="Description or category..." value="{{ search_query or '' }}">
+            </div>
+        </div>
+
+        <!-- Type Filter -->
+        <div class="col-md-2 col-6">
+            <label class="form-label small fw-semibold text-muted mb-1" for="filterType">Type</label>
+            <select name="type" id="filterType" class="form-select form-select-sm">
+                <option value="">All Types</option>
+                <option value="EXPENSE" {% if selected_type == 'EXPENSE' %}selected{% endif %}>Expense</option>
+                <option value="INCOME" {% if selected_type == 'INCOME' %}selected{% endif %}>Income</option>
+            </select>
+        </div>
+
+        <!-- Category Filter -->
+        <div class="col-md-2 col-6">
+            <label class="form-label small fw-semibold text-muted mb-1" for="filterCategory">Category</label>
+            <select name="category" id="filterCategory" class="form-select form-select-sm">
+                <option value="">All Categories</option>
+                <optgroup label="Expense Categories">
+                    {% for cat in expense_categories %}
+                    <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </optgroup>
+                <optgroup label="Income Categories">
+                    {% for cat in income_categories %}
+                    <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </optgroup>
+            </select>
+        </div>
+
+        <!-- Sort By -->
+        <div class="col-md-2 col-6">
+            <label class="form-label small fw-semibold text-muted mb-1" for="filterSort">Sort By</label>
+            <select name="sort_by" id="filterSort" class="form-select form-select-sm">
+                <option value="date" {% if sort_by == 'date' %}selected{% endif %}>Date</option>
+                <option value="amount" {% if sort_by == 'amount' %}selected{% endif %}>Amount</option>
+                <option value="category" {% if sort_by == 'category' %}selected{% endif %}>Category</option>
+            </select>
+        </div>
+
+        <!-- Sort Order -->
+        <div class="col-md-1 col-6">
+            <label class="form-label small fw-semibold text-muted mb-1" for="filterOrder">Order</label>
+            <select name="order" id="filterOrder" class="form-select form-select-sm">
+                <option value="desc" {% if sort_order == 'desc' %}selected{% endif %}>Desc</option>
+                <option value="asc" {% if sort_order == 'asc' %}selected{% endif %}>Asc</option>
+            </select>
+        </div>
+
+        <!-- Filter Actions -->
+        <div class="col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-sm btn-dark w-100">
+                <i class="bi bi-funnel me-1"></i> Apply
+            </button>
+            <a href="{{ url_for('transactions.index') }}" class="btn btn-sm btn-outline-secondary" title="Reset Filters">
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Transactions Table Card -->
+<div class="app-card p-0 overflow-hidden">
+    {% if transactions %}
+    <div class="table-responsive">
+        <table class="table app-table mb-0">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th>Payment Method</th>
+                    <th class="text-end">Amount</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in transactions %}
+                <tr>
+                    <td class="text-nowrap small text-muted">
+                        <i class="bi bi-calendar3 me-1"></i>{{ t.transaction_date | indian_date }}
+                    </td>
+                    <td>
+                        <span class="badge {% if t.transaction_type == 'INCOME' %}badge-income{% else %}badge-expense{% endif %}">
+                            {{ t.transaction_type }}
+                        </span>
+                    </td>
+                    <td class="fw-semibold">{{ t.category }}</td>
+                    <td class="text-muted small text-truncate" style="max-width: 220px;">
+                        {{ t.description or '-' }}
+                    </td>
+                    <td class="small text-muted">{{ t.payment_method }}</td>
+                    <td class="text-end fw-bold text-nowrap {% if t.transaction_type == 'INCOME' %}text-income{% else %}text-expense{% endif %}">
+                        {% if t.transaction_type == 'INCOME' %}+{% else %}-{% endif %}{{ t.amount | inr }}
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <button class="btn btn-sm btn-outline-primary py-0 px-2 me-1" onclick="openEditTransactionModal({{ t.id }})" title="Edit Transaction">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger py-0 px-2" onclick="deleteTransactionPrompt({{ t.id }}, '{{ t.category }}', {{ t.amount }})" title="Delete Transaction">
+                            <i class="bi bi-trash3"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination Controls -->
+    {% if pagination.pages > 1 %}
+    <div class="p-3 border-top d-flex justify-content-between align-items-center bg-light">
+        <div class="small text-muted">
+            Showing {{ ((pagination.page - 1) * pagination.per_page) + 1 }} to {{ [pagination.page * pagination.per_page, pagination.total] | min }} of {{ pagination.total }} records
+        </div>
+        <nav aria-label="Transaction page navigation">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('transactions.index', page=pagination.prev_num, type=selected_type, category=selected_category, q=search_query, sort_by=sort_by, order=sort_order) }}">Previous</a>
+                </li>
+                {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if p %}
+                        <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                            <a class="page-link" href="{{ url_for('transactions.index', page=p, type=selected_type, category=selected_category, q=search_query, sort_by=sort_by, order=sort_order) }}">{{ p }}</a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                    {% endif %}
+                {% endfor %}
+                <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('transactions.index', page=pagination.next_num, type=selected_type, category=selected_category, q=search_query, sort_by=sort_by, order=sort_order) }}">Next</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="empty-state py-5">
+        <div class="empty-state-icon"><i class="bi bi-wallet2"></i></div>
+        <div class="empty-state-title">No Transactions Found</div>
+        <div class="empty-state-desc">
+            {% if search_query or selected_type or selected_category %}
+            No records matched your active filter criteria. Try clearing some filters.
+            {% else %}
+            You haven't recorded any income or expense transactions yet.
+            {% endif %}
+        </div>
+        <button class="btn btn-primary-custom" data-bs-toggle="modal" data-bs-target="#addTransactionModal">
+            <i class="bi bi-plus-lg me-1"></i> Add First Transaction
+        </button>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Add Transaction Modal -->
+<div class="modal fade" id="addTransactionModal" tabindex="-1" aria-labelledby="addTransactionModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold" id="addTransactionModalTitle">
+                    <i class="bi bi-plus-circle text-primary me-2"></i>Add Transaction
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="addTransactionForm">
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium" for="addTransType">Transaction Type</label>
+                            <select class="form-select" id="addTransType" required>
+                                <option value="EXPENSE" selected>Expense</option>
+                                <option value="INCOME">Income</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium" for="addTransAmount">Amount (₹)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light">₹</span>
+                                <input type="number" step="0.01" min="0.01" class="form-control" id="addTransAmount" placeholder="0.00" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium" for="addTransCategory">Category</label>
+                            <select class="form-select" id="addTransCategory" required></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium" for="addTransPayment">Payment Method</label>
+                            <select class="form-select" id="addTransPayment" required>
+                                {% for pm in payment_methods %}
+                                <option value="{{ pm }}" {% if pm == 'UPI' %}selected{% endif %}>{{ pm }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-medium" for="addTransDate">Date</label>
+                            <input type="date" class="form-control" id="addTransDate" value="{{ today.strftime('%Y-%m-%d') }}" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-medium" for="addTransDesc">Description</label>
+                            <input type="text" class="form-control" id="addTransDesc" placeholder="e.g. Weekly vegetable & fruits shopping" maxlength="255">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top bg-light">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary-custom">
+                        <i class="bi bi-check-lg me-1"></i> Save Transaction
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Transaction Modal -->
+<div class="modal fade" id="editTransactionModal" tabindex="-1" aria-labelledby="editTransactionModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold" id="editTransactionModalTitle">
+                    <i class="bi bi-pencil-square text-primary me-2"></i>Edit Transaction
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="editTransactionForm">
+                <input type="hidden" id="editTransId">
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium" for="editTransType">Transaction Type</label>
+                            <select class="form-select" id="editTransType" required>
+                                <option value="EXPENSE">Expense</option>
+                                <option value="INCOME">Income</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium" for="editTransAmount">Amount (₹)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light">₹</span>
+                                <input type="number" step="0.01" min="0.01" class="form-control" id="editTransAmount" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium" for="editTransCategory">Category</label>
+                            <select class="form-select" id="editTransCategory" required></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium" for="editTransPayment">Payment Method</label>
+                            <select class="form-select" id="editTransPayment" required>
+                                {% for pm in payment_methods %}
+                                <option value="{{ pm }}">{{ pm }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-medium" for="editTransDate">Date</label>
+                            <input type="date" class="form-control" id="editTransDate" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-medium" for="editTransDesc">Description</label>
+                            <input type="text" class="form-control" id="editTransDesc" maxlength="255">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top bg-light">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary-custom">
+                        <i class="bi bi-check-lg me-1"></i> Update Transaction
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/transactions.js') }}"></script>
+{% endblock %}

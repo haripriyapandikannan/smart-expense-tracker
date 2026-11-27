@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Account Settings - Smart Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2 class="fw-bold mb-1">Account & Preferences</h2>
+    <p class="text-muted small mb-0">Manage your profile details, security credentials, and application preferences</p>
+</div>
+
+<div class="row g-4">
+    <!-- Profile Information Card -->
+    <div class="col-lg-6">
+        <div class="app-card h-100">
+            <div class="app-card-header">
+                <h5 class="app-card-title">
+                    <i class="bi bi-person-badge text-primary"></i> Profile Information
+                </h5>
+            </div>
+
+            <form method="POST" action="{{ url_for('settings.index') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <input type="hidden" name="action" value="update_profile"/>
+
+                <div class="mb-3">
+                    <label class="form-label fw-medium" for="profileName">Full Name</label>
+                    <input type="text" name="name" class="form-control" id="profileName" value="{{ current_user.name }}" required minlength="2">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-medium" for="profileEmail">Email Address</label>
+                    <input type="email" name="email" class="form-control" id="profileEmail" value="{{ current_user.email }}" required>
+                    <div class="form-text small">Used for logging into your account.</div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-medium">Member Since</label>
+                    <input type="text" class="form-control bg-light" value="{{ current_user.created_at.strftime('%d %B %Y') }}" readonly>
+                </div>
+
+                <button type="submit" class="btn btn-primary-custom">
+                    <i class="bi bi-check-lg me-1"></i> Save Profile Changes
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Security & Password Card -->
+    <div class="col-lg-6">
+        <div class="app-card h-100">
+            <div class="app-card-header">
+                <h5 class="app-card-title">
+                    <i class="bi bi-shield-lock text-primary"></i> Change Password
+                </h5>
+            </div>
+
+            <form method="POST" action="{{ url_for('settings.index') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <input type="hidden" name="action" value="change_password"/>
+
+                <div class="mb-3">
+                    <label class="form-label fw-medium" for="currentPassword">Current Password</label>
+                    <input type="password" name="current_password" class="form-control" id="currentPassword" required placeholder="Enter current password">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-medium" for="newPassword">New Password</label>
+                    <input type="password" name="new_password" class="form-control" id="newPassword" required minlength="6" placeholder="Minimum 6 characters">
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-medium" for="confirmPassword">Confirm New Password</label>
+                    <input type="password" name="confirm_password" class="form-control" id="confirmPassword" required minlength="6" placeholder="Re-type new password">
+                </div>
+
+                <button type="submit" class="btn btn-outline-danger">
+                    <i class="bi bi-key-fill me-1"></i> Update Password
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Regional & Currency Preferences Card -->
+    <div class="col-12">
+        <div class="app-card">
+            <div class="app-card-header">
+                <h5 class="app-card-title">
+                    <i class="bi bi-sliders2 text-primary"></i> Regional & Localization Settings
+                </h5>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label text-muted small">Standard Currency</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light fw-bold">₹</span>
+                        <input type="text" class="form-control bg-light" value="INR - Indian Rupee (Default)" readonly>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label text-muted small">Timezone</label>
+                    <input type="text" class="form-control bg-light" value="Asia/Kolkata (IST, UTC+05:30)" readonly>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label text-muted small">Date Formatting Standard</label>
+                    <input type="text" class="form-control bg-light" value="DD/MM/YYYY (Indian Standard)" readonly>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
