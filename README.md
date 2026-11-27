@@ -1,5 +1,13 @@
 # Smart Expense Tracker with Analytics and Budget Alerts
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://smart-expense-tracker-loxf.onrender.com)
+[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Flask](https://img.shields.io/badge/Flask-3.0+-000000?style=for-the-badge&logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
+[![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-7952B3?style=for-the-badge&logo=bootstrap&logoColor=white)](https://getbootstrap.com/)
+
+> **🌐 Live Application:** [https://smart-expense-tracker-loxf.onrender.com](https://smart-expense-tracker-loxf.onrender.com)  
+> **Demo Login:** Email: `demo@example.com` | Password: `Password123`
+
 A production-style full-stack personal finance web application built using Python 3, Flask, MySQL / SQLite, SQLAlchemy, Bootstrap 5, and Chart.js.
 
 The system is tailored for college final-year project demonstrations and developer portfolios, featuring Indian Rupee (₹) currency formatting, calendar-aware periods, `Asia/Kolkata` default timezone, real-time threshold-based budget alerts, explainable linear month-end expense forecasting, savings goal tracking, and formula-injection-safe CSV exports.
