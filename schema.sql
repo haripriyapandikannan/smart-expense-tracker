@@ -99,3 +99,55 @@ CREATE TABLE IF NOT EXISTS `savings_goals` (
   CONSTRAINT `chk_non_negative_current_amount` CHECK (`current_amount` >= 0),
   INDEX `idx_goals_user_status` (`user_id`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table: recurring_transactions
+CREATE TABLE IF NOT EXISTS `recurring_transactions` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `user_id` INT NOT NULL,
+  `title` VARCHAR(100) NOT NULL,
+  `transaction_type` VARCHAR(10) NOT NULL DEFAULT 'EXPENSE',
+  `amount` DECIMAL(12, 2) NOT NULL,
+  `category` VARCHAR(50) NOT NULL,
+  `payment_method` VARCHAR(30) NOT NULL DEFAULT 'Bank Transfer',
+  `frequency` VARCHAR(15) NOT NULL DEFAULT 'MONTHLY',
+  `next_due_date` DATE NOT NULL,
+  `is_active` BOOLEAN NOT NULL DEFAULT TRUE,
+  `auto_remind` BOOLEAN NOT NULL DEFAULT TRUE,
+  `last_logged_date` DATE NULL,
+  `notes` VARCHAR(255) NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT `fk_recurring_user` FOREIGN KEY (`user_id`)
+    REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `chk_rec_positive_amount` CHECK (`amount` > 0),
+  INDEX `idx_rec_user_due` (`user_id`, `next_due_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table: user_preferences
+CREATE TABLE IF NOT EXISTS `user_preferences` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `user_id` INT NOT NULL UNIQUE,
+  `email_alerts_enabled` BOOLEAN NOT NULL DEFAULT TRUE,
+  `anomaly_alerts_enabled` BOOLEAN NOT NULL DEFAULT TRUE,
+  `recurring_reminders_enabled` BOOLEAN NOT NULL DEFAULT TRUE,
+  `notification_email` VARCHAR(120) NULL,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT `fk_pref_user` FOREIGN KEY (`user_id`)
+    REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Table: email_notification_logs
+CREATE TABLE IF NOT EXISTS `email_notification_logs` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `user_id` INT NOT NULL,
+  `recipient_email` VARCHAR(120) NOT NULL,
+  `subject` VARCHAR(200) NOT NULL,
+  `body_preview` TEXT NOT NULL,
+  `event_type` VARCHAR(40) NOT NULL,
+  `delivery_status` VARCHAR(20) NOT NULL DEFAULT 'SIMULATED',
+  `error_message` VARCHAR(255) NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT `fk_email_log_user` FOREIGN KEY (`user_id`)
+    REFERENCES `users` (`id`) ON DELETE CASCADE,
+  INDEX `idx_email_user_created` (`user_id`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

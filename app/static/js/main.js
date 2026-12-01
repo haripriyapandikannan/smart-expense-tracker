@@ -211,6 +211,8 @@ document.addEventListener('DOMContentLoaded', () => {
         updateCategorySelect('quickTransCategory', quickTypeSelect.value);
     }
 
+    attachMLCategoryPredictor('quickTransDesc', 'quickTransType', 'quickTransCategory', 'quickTransMlHint');
+
     const quickAddForm = document.getElementById('quickAddTransactionForm');
     if (quickAddForm) {
         quickAddForm.addEventListener('submit', async (e) => {
@@ -251,3 +253,67 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+
+/**
+ * Attach live ML Auto-Categorizer to a description input & category dropdown.
+ */
+function attachMLCategoryPredictor(descInputId, typeSelectId, categorySelectId, hintElemId) {
+    const descInput = document.getElementById(descInputId);
+    const typeSelect = document.getElementById(typeSelectId);
+    const catSelect = document.getElementById(categorySelectId);
+    const hintElem = document.getElementById(hintElemId);
+
+    if (!descInput || !typeSelect || !catSelect) return;
+
+    let timer = null;
+    let userManuallyChanged = false;
+
+    catSelect.addEventListener('change', () => {
+        userManuallyChanged = true;
+    });
+
+    typeSelect.addEventListener('change', () => {
+        userManuallyChanged = false;
+        if (hintElem) hintElem.classList.add('d-none');
+    });
+
+    descInput.addEventListener('input', () => {
+        clearTimeout(timer);
+        const text = descInput.value.trim();
+        if (text.length < 3) {
+            if (hintElem) hintElem.classList.add('d-none');
+            return;
+        }
+
+        timer = setTimeout(async () => {
+            try {
+                const res = await apiRequest('/transactions/api/predict-category', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        description: text,
+                        transaction_type: typeSelect.value
+                    })
+                });
+
+                if (res.success && res.predicted_category) {
+                    if (!userManuallyChanged) {
+                        catSelect.value = res.predicted_category;
+                    }
+                    if (hintElem) {
+                        hintElem.classList.remove('d-none');
+                        hintElem.innerHTML = `
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                                <i class="bi bi-stars me-1"></i>AI Predicted: <strong>${res.predicted_category}</strong> (${res.confidence}%)
+                            </span>
+                            ${userManuallyChanged && catSelect.value !== res.predicted_category
+                                ? `<button type="button" class="btn btn-link btn-sm p-0 ms-1 text-decoration-none" onclick="document.getElementById('${categorySelectId}').value='${res.predicted_category}'">Apply</button>`
+                                : ''}
+                        `;
+                    }
+                }
+            } catch (_) {
+                // Silent ignore for UX smoothness
+            }
+        }, 320);
+    });
+}

@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, request, flash, redirect, url_for,
 from flask_login import login_required, current_user
 from app.extensions import db
 from app.models.user import User
+from app.services.email_service import EmailService
 from app.utils.validators import validate_email_format
 
 settings_bp = Blueprint('settings', __name__)
@@ -11,6 +12,8 @@ settings_bp = Blueprint('settings', __name__)
 @login_required
 def index():
     """User profile and account settings page."""
+    pref = EmailService.get_or_create_preferences(current_user.id)
+
     if request.method == 'POST':
         action = request.form.get('action')
 
@@ -63,4 +66,49 @@ def index():
             flash("Password updated successfully.", "success")
             return redirect(url_for('settings.index'))
 
-    return render_template('settings/index.html')
+        elif action == 'update_notifications':
+            pref.email_alerts_enabled = request.form.get('email_alerts_enabled') == 'on'
+            pref.anomaly_alerts_enabled = request.form.get('anomaly_alerts_enabled') == 'on'
+            pref.recurring_reminders_enabled = request.form.get('recurring_reminders_enabled') == 'on'
+
+            notif_email_raw = (request.form.get('notification_email') or '').strip()
+            if notif_email_raw:
+                try:
+                    pref.notification_email = validate_email_format(notif_email_raw)
+                except ValueError as e:
+                    flash(str(e), "danger")
+                    return redirect(url_for('settings.index'))
+            else:
+                pref.notification_email = None
+
+            db.session.commit()
+            flash("Smart alert & email notification preferences saved.", "success")
+            return redirect(url_for('settings.index'))
+
+        elif action == 'send_test_email':
+            log = EmailService.send_budget_alert_email(
+                user_id=current_user.id,
+                subject="[SmartSpend Test] Automated Budget & Anomaly Alert Check",
+                body_text=(
+                    f"Hello {current_user.name},\n\n"
+                    "This is a verification alert from SmartSpend Personal Finance & AI Analytics.\n"
+                    "Your automated budget threshold and anomaly notification pipeline is active.\n"
+                ),
+                event_type='TEST_ALERT',
+                force_send=True
+            )
+            if log and log.delivery_status == 'SENT':
+                flash(f"Real test alert email sent to {log.recipient_email}!", "success")
+            elif log and log.delivery_status == 'FAILED':
+                flash(f"SMTP error ({log.error_message}). Alert logged in audit history.", "warning")
+            else:
+                flash("Test email alert generated and recorded in Email Audit Log (configure MAIL_USERNAME/MAIL_PASSWORD for live SMTP delivery).", "info")
+            return redirect(url_for('settings.index'))
+
+    email_logs = EmailService.get_recent_email_logs(current_user.id, limit=5)
+    return render_template(
+        'settings/index.html',
+        preference=pref,
+        smtp_configured=EmailService.is_smtp_configured(),
+        email_logs=email_logs
+    )

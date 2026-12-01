@@ -5,6 +5,8 @@ from app.services.budget_service import BudgetService
 from app.services.alert_service import AlertService
 from app.services.forecast_service import ForecastService
 from app.services.transaction_service import TransactionService
+from app.services.intelligence_service import IntelligenceService
+from app.services.recurring_service import RecurringService
 from app.utils.dates import get_kolkata_today
 
 dashboard_bp = Blueprint('dashboard', __name__)
@@ -37,6 +39,9 @@ def index():
 
     active_alerts = AlertService.get_user_alerts(current_user.id, status='unread', limit=5)
     forecast = ForecastService.calculate_month_forecast(current_user.id, selected_month, selected_year)
+    health_score = IntelligenceService.calculate_financial_health_score(current_user.id, selected_month, selected_year)
+    anomalies = IntelligenceService.detect_spending_anomalies(current_user.id, selected_month, selected_year)
+    upcoming_bills = RecurringService.get_upcoming_bills(current_user.id, days_ahead=7)
 
     return render_template(
         'dashboard/index.html',
@@ -46,7 +51,10 @@ def index():
         budget_data=budget_data,
         recent_transactions=recent_transactions,
         active_alerts=active_alerts,
-        forecast=forecast
+        forecast=forecast,
+        health_score=health_score,
+        anomalies=anomalies,
+        upcoming_bills=upcoming_bills
     )
 
 

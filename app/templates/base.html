@@ -49,7 +49,10 @@
 
                 <div class="nav-section-title">Intelligence & Planning</div>
                 <a href="{{ url_for('analytics.index') }}" class="sidebar-link {% if request.blueprint == 'analytics' %}active{% endif %}">
-                    <i class="bi bi-graph-up-arrow"></i> Spending Analytics
+                    <i class="bi bi-graph-up-arrow"></i> AI Analytics & Health
+                </a>
+                <a href="{{ url_for('recurring.index') }}" class="sidebar-link {% if request.blueprint == 'recurring' %}active{% endif %}">
+                    <i class="bi bi-arrow-repeat"></i> Recurring & EMIs
                 </a>
                 <a href="{{ url_for('goals.index') }}" class="sidebar-link {% if request.blueprint == 'goals' %}active{% endif %}">
                     <i class="bi bi-piggy-bank-fill"></i> Savings Goals
@@ -198,8 +201,9 @@
                                 <input type="date" class="form-control" id="quickTransDate" value="{{ kolkata_today.strftime('%Y-%m-%d') }}" required>
                             </div>
                             <div class="col-12">
-                                <label class="form-label fw-medium" for="quickTransDesc">Description (Optional)</label>
-                                <input type="text" class="form-control" id="quickTransDesc" placeholder="e.g. Groceries at supermarket" maxlength="255">
+                                <label class="form-label fw-medium" for="quickTransDesc">Description (AI Auto-Categorizes)</label>
+                                <input type="text" class="form-control" id="quickTransDesc" placeholder="e.g. Swiggy lunch, Metro recharge, House rent" maxlength="255">
+                                <div class="mt-1 small d-none" id="quickTransMlHint"></div>
                             </div>
                         </div>
                     </div>

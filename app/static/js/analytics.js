@@ -5,6 +5,7 @@
 let analyticsCategoryChart = null;
 let analyticsTrendChart = null;
 let analyticsComparisonChart = null;
+let analyticsPaymentChart = null;
 
 const PALETTE = [
     '#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
@@ -156,6 +157,39 @@ function initAnalyticsCharts(data) {
                         grid: { color: '#f1f5f9' }
                     },
                     x: { grid: { display: false } }
+                }
+            }
+        });
+    }
+
+    // 4. Payment Method Breakdown Chart
+    const payCanvas = document.getElementById('analyticsPaymentChart');
+    if (payCanvas && data.behavior && data.behavior.has_data) {
+        if (analyticsPaymentChart) analyticsPaymentChart.destroy();
+        analyticsPaymentChart = new Chart(payCanvas, {
+            type: 'bar',
+            data: {
+                labels: data.behavior.payment_labels,
+                datasets: [{
+                    label: 'Amount Spent',
+                    data: data.behavior.payment_values,
+                    backgroundColor: PALETTE.slice(0, data.behavior.payment_labels.length),
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: { label: (ctx) => ` ${formatINR(ctx.raw)}` }
+                    }
+                },
+                scales: {
+                    x: { beginAtZero: true, ticks: { callback: (v) => formatINR(v, false) }, grid: { color: '#f1f5f9' } },
+                    y: { grid: { display: false } }
                 }
             }
         });

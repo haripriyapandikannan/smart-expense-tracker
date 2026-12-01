@@ -3,6 +3,8 @@ from flask import Blueprint, render_template, request, jsonify, flash, redirect,
 from flask_login import login_required, current_user
 from app.models.transaction import Transaction
 from app.services.transaction_service import TransactionService
+from app.services.ml_service import MLService
+from app.services.sms_parser_service import SmartParserService
 from app.utils.dates import parse_date_str, get_kolkata_today
 
 transactions_bp = Blueprint('transactions', __name__)
@@ -147,3 +149,44 @@ def api_transaction_detail(transaction_id: int):
         if success:
             return jsonify({'success': True, 'message': 'Transaction deleted successfully.'})
         return jsonify({'success': False, 'error': 'Failed to delete transaction.'}), 400
+
+
+@transactions_bp.route('/api/predict-category', methods=['POST'])
+@login_required
+def predict_category():
+    """ML auto-categorization endpoint using TF-IDF + MultinomialNB."""
+    data = request.get_json(silent=True) or {}
+    description = (data.get('description') or '').strip()
+    t_type = (data.get('transaction_type') or 'EXPENSE').upper()
+    result = MLService.predict_category(
+        description=description,
+        transaction_type=t_type,
+        user_id=current_user.id
+    )
+    return jsonify({'success': True, **result})
+
+
+@transactions_bp.route('/api/parse-sms', methods=['POST'])
+@login_required
+def parse_sms():
+    """Parse UPI/Bank SMS notification text into structured transaction data."""
+    data = request.get_json(silent=True) or {}
+    sms_text = data.get('sms_text') or ''
+    try:
+        parsed = SmartParserService.parse_sms_text(sms_text, user_id=current_user.id)
+        return jsonify({'success': True, 'parsed': parsed})
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+
+
+@transactions_bp.route('/api/parse-receipt', methods=['POST'])
+@login_required
+def parse_receipt():
+    """Parse OCR-extracted bill/receipt text into structured transaction data."""
+    data = request.get_json(silent=True) or {}
+    ocr_text = data.get('ocr_text') or ''
+    try:
+        parsed = SmartParserService.parse_receipt_text(ocr_text, user_id=current_user.id)
+        return jsonify({'success': True, 'parsed': parsed})
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400

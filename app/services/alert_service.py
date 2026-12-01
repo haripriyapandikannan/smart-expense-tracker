@@ -99,6 +99,27 @@ class AlertService:
                 db.session.add(alert)
                 db.session.commit()
 
+                # Dispatch email notification (real SMTP or auditable log)
+                try:
+                    from app.services.email_service import EmailService
+                    subject = f"[SmartSpend Alert] {category} Budget {int(threshold_pct)}% Threshold ({month:02d}/{year})"
+                    body = (
+                        f"Hello,\n\n{message}\n\n"
+                        f"Category: {category}\n"
+                        f"Period: {month:02d}/{year}\n"
+                        f"Spent: {format_inr(spent_total)} / Limit: {format_inr(limit)}\n\n"
+                        f"Review your dashboard budgets and adjust spending accordingly.\n"
+                        f"-- SmartSpend Personal Finance & AI Analytics"
+                    )
+                    EmailService.send_budget_alert_email(
+                        user_id=user_id,
+                        subject=subject,
+                        body_text=body,
+                        event_type=target_alert_type
+                    )
+                except Exception:
+                    pass
+
     @staticmethod
     def get_user_alerts(user_id: int, status: str = None, limit: int = None):
         """Retrieve alerts for user, optionally filtered by status."""

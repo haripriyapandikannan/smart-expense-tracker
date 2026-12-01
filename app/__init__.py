@@ -53,6 +53,7 @@ def create_app(config_name=None):
     from app.routes.goals import goals_bp
     from app.routes.reports import reports_bp
     from app.routes.settings import settings_bp
+    from app.routes.recurring import recurring_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp, url_prefix='/auth')
@@ -64,6 +65,7 @@ def create_app(config_name=None):
     app.register_blueprint(goals_bp, url_prefix='/goals')
     app.register_blueprint(reports_bp, url_prefix='/reports')
     app.register_blueprint(settings_bp, url_prefix='/settings')
+    app.register_blueprint(recurring_bp, url_prefix='/recurring')
 
     # Error Handlers
     @app.errorhandler(400)
@@ -98,22 +100,17 @@ def create_app(config_name=None):
             return jsonify({'success': False, 'error': 'CSRF token is missing or invalid. Please refresh the page.'}), 400
         return render_template('404.html', error_title='Security Validation Failed (CSRF)', error_message='Your session token expired or is invalid. Please refresh and try again.'), 400
 
-    # Auto-create tables if running development with SQLite and create default user
-    with app.app_context():
-        try:
-            db.create_all()
-            from app.models.user import User
-            if User.query.first() is None:
-                demo_user = User(
-                    name="Haripriya",
-                    email="demo@example.com",
-                    currency="INR"
-                )
-                demo_user.set_password("Password123")
-                db.session.add(demo_user)
-                db.session.commit()
-                app.logger.info("Auto-seeded demo user: demo@example.com")
-        except Exception as ex:
-            app.logger.warning(f"Database auto-creation check: {ex}")
+    # Auto-create tables and seed demonstration dataset when database is empty
+    if not app.config.get('TESTING'):
+        with app.app_context():
+            try:
+                db.create_all()
+                from app.models.user import User
+                if User.query.first() is None:
+                    from app.utils.seeder import seed_demo_user_data
+                    seed_demo_user_data()
+                    app.logger.info("Auto-seeded demonstration dataset for demo@example.com")
+            except Exception as ex:
+                app.logger.warning(f"Database auto-creation check: {ex}")
 
     return app

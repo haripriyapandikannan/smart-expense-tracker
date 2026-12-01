@@ -1,6 +1,9 @@
 from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for
 from flask_login import login_required, current_user
 from app.services.alert_service import AlertService
+from app.services.email_service import EmailService
+from app.services.intelligence_service import IntelligenceService
+from app.utils.dates import get_kolkata_today
 
 alerts_bp = Blueprint('alerts', __name__)
 
@@ -10,14 +13,19 @@ alerts_bp = Blueprint('alerts', __name__)
 def index():
     """Dedicated notifications center page."""
     status_filter = request.args.get('status')
+    today = get_kolkata_today()
     alerts = AlertService.get_user_alerts(current_user.id, status=status_filter)
     unread_count = AlertService.get_unread_count(current_user.id)
+    email_logs = EmailService.get_recent_email_logs(current_user.id, limit=10)
+    anomalies = IntelligenceService.detect_spending_anomalies(current_user.id, today.month, today.year)
 
     return render_template(
         'alerts/index.html',
         alerts=alerts,
         unread_count=unread_count,
-        selected_status=status_filter
+        selected_status=status_filter,
+        email_logs=email_logs,
+        anomalies=anomalies
     )
 
 

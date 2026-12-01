@@ -171,6 +171,89 @@
 </div>
 {% endif %}
 
+<!-- AI Intelligence Row: Financial Health Score & Smart Reminders / Anomalies -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="app-card h-100 border-start border-4 border-{{ health_score.badge_class }}">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                    <div class="small text-muted text-uppercase fw-semibold">AI Financial Health Score</div>
+                    <div class="d-flex align-items-baseline gap-2 mt-1">
+                        <span class="display-6 fw-bold text-{{ health_score.badge_class }}">{{ health_score.score }}</span>
+                        <span class="text-muted fw-semibold">/ 100</span>
+                        <span class="badge bg-{{ health_score.badge_class }} ms-1">{{ health_score.grade }}</span>
+                    </div>
+                </div>
+                <a href="{{ url_for('analytics.index', month=selected_month, year=selected_year) }}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-stars me-1"></i> Full AI Report
+                </a>
+            </div>
+            <div class="row g-2 mb-2">
+                {% for dim in health_score.dimensions %}
+                <div class="col-6">
+                    <div class="d-flex justify-content-between" style="font-size: 0.75rem;">
+                        <span class="text-muted">{{ dim.label }}</span>
+                        <span class="fw-semibold">{{ dim.score }}/{{ dim.max }}</span>
+                    </div>
+                    <div class="progress" style="height: 5px;">
+                        <div class="progress-bar bg-{{ health_score.badge_class }}" style="width: {{ dim.pct }}%;"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% if health_score.recommendations %}
+            <div class="small text-muted bg-light p-2 rounded border mt-2">
+                <i class="bi bi-lightbulb-fill text-warning me-1"></i> {{ health_score.recommendations[0] }}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="app-card h-100">
+            <div class="app-card-header mb-2 pb-2">
+                <h6 class="app-card-title mb-0">
+                    <i class="bi bi-shield-exclamation text-primary"></i> Upcoming Bills & Anomaly Radar
+                </h6>
+                <a href="{{ url_for('recurring.index') }}" class="small text-decoration-none">Manage Bills</a>
+            </div>
+            <div class="d-flex flex-column gap-2">
+                {% if anomalies %}
+                    {% for anom in anomalies[:2] %}
+                    <div class="p-2 rounded bg-danger-subtle border border-danger-subtle small d-flex align-items-start gap-2">
+                        <i class="bi bi-exclamation-octagon-fill text-danger mt-1"></i>
+                        <div>
+                            <strong class="text-danger">[{{ anom.severity }} Anomaly]</strong> {{ anom.message }}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+
+                {% if upcoming_bills %}
+                    {% for bill in upcoming_bills[:2] %}
+                    <div class="p-2 rounded bg-warning-subtle border border-warning-subtle small d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="bi bi-calendar-event text-warning me-1"></i>
+                            <strong>{{ bill.title }}</strong> ({{ bill.category }})
+                        </div>
+                        <span class="fw-bold text-dark">{{ bill.amount | inr }} &bull;
+                            {% if bill.days_until_due <= 0 %}Due Now{% else %}{{ bill.days_until_due }}d left{% endif %}
+                        </span>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+
+                {% if not anomalies and not upcoming_bills %}
+                    <div class="text-center py-3 text-muted small">
+                        <i class="bi bi-check-circle-fill text-success me-1"></i>
+                        No spending anomalies or urgent bills due in the next 7 days.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Row 1: Visualizations (Doughnut & Bar) -->
 <div class="row g-4 mb-4">
     <!-- Category Doughnut -->

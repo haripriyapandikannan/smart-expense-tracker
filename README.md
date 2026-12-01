@@ -49,9 +49,17 @@ The system is tailored for college final-year project demonstrations and develop
   - Target amount, current balance, progress percentage, and target date.
   - Automatic calculation of required monthly savings contribution.
   - Automatic transition to `COMPLETED` when the target is reached.
-- **Reports & Protected CSV Exports:**
-  - Filtered transactions export and monthly financial summaries.
+- **Reports, PDF Statements & Protected CSV Exports:**
+  - Bank-style A4 PDF Monthly Financial Statement export (`ReportLab`) with AI Health Score & Z-score anomaly summary.
+  - Filtered transactions export and monthly financial summaries (CSV).
   - Formula injection mitigation (RFC 4180 sanitization: prepends `'` to cells starting with `=`, `+`, `-`, or `@`).
+- **AI / Machine Learning & Smart FinTech Modules (Final Year Edition):**
+  - **ML Auto-Categorizer (`scikit-learn`):** TF-IDF N-gram + Multinomial Naive Bayes classifier trained on Indian merchants with personalized adaptation from user history and 5-fold cross-validation metrics.
+  - **Smart UPI / Bank SMS Alert Parser:** Instant regex + NLP extraction of amount, merchant, payment method (`UPI`, `Debit Card`, `Credit Card`, `Bank Transfer`), date, and predicted category.
+  - **Receipt / Bill Scanner (OCR):** Client-side `Tesseract.js` OCR + intelligent total/merchant/date extraction.
+  - **Z-Score Anomaly Detection & AI Financial Health Score (0–100):** Flags statistical spending spikes, analyzes weekday vs weekend spending, evaluates 4 financial health factors, and computes multi-month Linear Regression projections.
+  - **Recurring Bills, EMIs & Subscriptions Tracker:** Automated schedule reminders and 1-click transaction logging.
+  - **Automated Email Alerts & Audit Log:** SMTP email dispatch for 80%/100%/120% budget thresholds with offline simulation audit trail.
 
 ---
 

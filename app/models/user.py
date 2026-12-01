@@ -20,6 +20,9 @@ class User(UserMixin, db.Model):
     budgets = db.relationship('Budget', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     alerts = db.relationship('Alert', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     savings_goals = db.relationship('SavingsGoal', backref='user', lazy='dynamic', cascade='all, delete-orphan')
+    recurring_transactions = db.relationship('RecurringTransaction', backref='user', lazy='dynamic', cascade='all, delete-orphan')
+    preference = db.relationship('UserPreference', backref='user', uselist=False, cascade='all, delete-orphan')
+    email_logs = db.relationship('EmailNotificationLog', backref='user', lazy='dynamic', cascade='all, delete-orphan')
 
     def set_password(self, password: str) -> None:
         """Hash and set password using Werkzeug."""

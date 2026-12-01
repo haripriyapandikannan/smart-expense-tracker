@@ -9,7 +9,12 @@
         <p class="text-muted small mb-0">Record, filter, search, and manage your income and expense records</p>
     </div>
 
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-outline-primary d-flex align-items-center gap-1 shadow-sm" data-bs-toggle="modal" data-bs-target="#smartImportModal">
+            <i class="bi bi-magic"></i>
+            <span>Smart Import (SMS / OCR)</span>
+        </button>
+
         <a href="{{ url_for('reports.export_transactions_csv', type=selected_type, category=selected_category, q=search_query, start_date=start_date, end_date=end_date, month=selected_month, year=selected_year) }}"
            class="btn btn-outline-secondary d-flex align-items-center gap-1 shadow-sm"
            title="Export filtered transactions to CSV">
@@ -234,8 +239,9 @@
                             <input type="date" class="form-control" id="addTransDate" value="{{ today.strftime('%Y-%m-%d') }}" required>
                         </div>
                         <div class="col-12">
-                            <label class="form-label fw-medium" for="addTransDesc">Description</label>
-                            <input type="text" class="form-control" id="addTransDesc" placeholder="e.g. Weekly vegetable & fruits shopping" maxlength="255">
+                            <label class="form-label fw-medium" for="addTransDesc">Description <span class="text-primary small">(AI Auto-Categorizes)</span></label>
+                            <input type="text" class="form-control" id="addTransDesc" placeholder="e.g. Swiggy biryani, Airtel WiFi recharge, Uber ride" maxlength="255">
+                            <div class="mt-1 small d-none" id="addTransMlHint"></div>
                         </div>
                     </div>
                 </div>
@@ -310,8 +316,84 @@
         </div>
     </div>
 </div>
+
+<!-- Smart Import Modal (UPI SMS Parser & Bill OCR Scanner) -->
+<div class="modal fade" id="smartImportModal" tabindex="-1" aria-labelledby="smartImportModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold" id="smartImportModalTitle">
+                    <i class="bi bi-stars text-primary me-2"></i>AI Smart Transaction Import
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <ul class="nav nav-pills mb-3 gap-2" id="smartImportTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="sms-tab" data-bs-toggle="pill" data-bs-target="#sms-pane" type="button" role="tab">
+                            <i class="bi bi-chat-square-text me-1"></i> UPI / Bank SMS Parser
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="ocr-tab" data-bs-toggle="pill" data-bs-target="#ocr-pane" type="button" role="tab">
+                            <i class="bi bi-receipt-cutoff me-1"></i> Bill / Receipt Image OCR
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content">
+                    <!-- Tab 1: SMS Parser -->
+                    <div class="tab-pane fade show active" id="sms-pane" role="tabpanel">
+                        <label class="form-label fw-semibold small text-muted" for="smsAlertInput">Paste Bank / GPay / PhonePe SMS Notification</label>
+                        <textarea id="smsAlertInput" class="form-control mb-2" rows="3" placeholder="e.g. Rs.450.00 debited from A/c **1234 via UPI to SWIGGY on 01-12-2026."></textarea>
+
+                        <div class="d-flex flex-wrap gap-1 mb-3 align-items-center">
+                            <span class="small text-muted me-1">Try sample:</span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="fillSampleSms('Rs.480.00 debited from A/c **4521 via UPI to SWIGGY on 01-12-2026. Ref No 98212')">Swiggy UPI</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="fillSampleSms('INR 1,299.00 spent on HDFC Debit Card at AMAZON INDIA on 28-11-2026')">Amazon Card</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="fillSampleSms('Paid Rs.245 to Uber India via Google Pay UPI')">Uber GPay</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="fillSampleSms('Your A/c XX5678 is credited with Rs 45,000.00 on 01-12-2026 for Monthly Salary')">Salary Credit</button>
+                        </div>
+
+                        <button type="button" class="btn btn-primary-custom" id="parseSmsBtn" onclick="analyzeSmsAndPopulate()">
+                            <i class="bi bi-cpu me-1"></i> Extract & Auto-Categorize
+                        </button>
+                    </div>
+
+                    <!-- Tab 2: Receipt OCR -->
+                    <div class="tab-pane fade" id="ocr-pane" role="tabpanel">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small text-muted" for="receiptFileInput">Upload Bill / Receipt Photo (JPG, PNG)</label>
+                            <input type="file" id="receiptFileInput" class="form-control" accept="image/*">
+                            <div class="form-text small">Powered by client-side Tesseract.js OCR + backend ML classifier. Images stay private in your browser.</div>
+                        </div>
+
+                        <div class="progress mb-3 d-none" id="ocrProgressWrap" style="height: 18px;">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary" id="ocrProgressBar" role="progressbar" style="width: 0%;">0%</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small text-muted" for="ocrExtractedText">Extracted / Editable Receipt Text</label>
+                            <textarea id="ocrExtractedText" class="form-control" rows="4" placeholder="Upload an image above to scan automatically, or paste bill text here to test extraction..."></textarea>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('ocrExtractedText').value='HOTEL SARAVANA BHAVAN\nDate: 01/12/2026\n2x Mini Tiffin 240.00\nFilter Coffee 60.00\nGST 15.00\nGrand Total: Rs. 315.00\nPaid via UPI'">
+                                <i class="bi bi-file-text me-1"></i> Load Sample Receipt Text
+                            </button>
+                            <button type="button" class="btn btn-primary-custom btn-sm" id="parseReceiptBtn" onclick="analyzeReceiptTextAndPopulate()">
+                                <i class="bi bi-magic me-1"></i> Extract Amount & Category
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="{{ url_for('static', filename='js/transactions.js') }}"></script>
 {% endblock %}

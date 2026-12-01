@@ -185,6 +185,91 @@
     </div>
 </div>
 
+<!-- AI Financial Health Score, ML Linear Regression & NLP Classifier Metrics -->
+<div class="row g-4 mb-4">
+    <!-- Financial Health Score Breakdown -->
+    <div class="col-lg-5">
+        <div class="app-card h-100">
+            <div class="app-card-header">
+                <h5 class="app-card-title">
+                    <i class="bi bi-heart-pulse-fill text-{{ health_score.badge_class }}"></i> AI Financial Health Score
+                </h5>
+                <span class="badge bg-{{ health_score.badge_class }}">{{ health_score.grade }}</span>
+            </div>
+            <div class="d-flex align-items-baseline gap-2 mb-3">
+                <span class="display-5 fw-bold text-{{ health_score.badge_class }}">{{ health_score.score }}</span>
+                <span class="text-muted fw-semibold">/ 100</span>
+            </div>
+            <div class="d-flex flex-column gap-2 mb-3">
+                {% for dim in health_score.dimensions %}
+                <div>
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="fw-medium">{{ dim.label }}</span>
+                        <span class="text-muted">{{ dim.score }} / {{ dim.max }} pts</span>
+                    </div>
+                    <div class="progress progress-budget">
+                        <div class="progress-bar bg-{{ health_score.badge_class }}" style="width: {{ dim.pct }}%;"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="bg-light p-2 rounded border small">
+                <div class="fw-semibold text-dark mb-1"><i class="bi bi-lightbulb text-warning me-1"></i>AI Recommendations:</div>
+                <ul class="mb-0 ps-3 text-muted">
+                    {% for rec in health_score.recommendations %}
+                    <li>{{ rec }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- ML Multi-Month Prediction + NLP Model Evaluation -->
+    <div class="col-lg-7">
+        <div class="app-card h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="app-card-header">
+                    <h5 class="app-card-title">
+                        <i class="bi bi-cpu-fill text-primary"></i> Machine Learning Engine & Evaluation
+                    </h5>
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Scikit-Learn Active</span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded-3 bg-light border h-100">
+                            <div class="small text-muted fw-semibold text-uppercase">Next-Month ML Forecast</div>
+                            <div class="fs-4 fw-bold text-dark mt-1">{{ ml_forecast.predicted_next_month | inr }}</div>
+                            <div class="small text-muted mt-1">
+                                Weighted Moving Avg: <strong>{{ ml_forecast.weighted_moving_avg | inr }}</strong>
+                            </div>
+                            <span class="badge mt-2 {% if ml_forecast.trend_direction == 'increasing' %}bg-danger-subtle text-danger{% elif ml_forecast.trend_direction == 'decreasing' %}bg-success-subtle text-success{% else %}bg-secondary-subtle text-dark{% endif %}">
+                                Trend: {{ ml_forecast.trend_direction | title }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded-3 bg-light border h-100">
+                            <div class="small text-muted fw-semibold text-uppercase">NLP Auto-Categorizer</div>
+                            <div class="fs-4 fw-bold text-primary mt-1">{{ ml_metrics.accuracy_pct }}% CV Accuracy</div>
+                            <div class="small text-muted mt-1">
+                                {{ ml_metrics.algorithm }}
+                            </div>
+                            <div class="small text-muted mt-1">
+                                {{ ml_metrics.vocabulary_size }} TF-IDF features &bull; {{ ml_metrics.expense_classes }} classes
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-2 rounded bg-light border small text-muted">
+                <i class="bi bi-info-circle me-1 text-primary"></i> {{ ml_forecast.note }}
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Charts Row: Category Breakdown & Six-Month Trend -->
 <div class="row g-4 mb-4">
     <!-- Category Doughnut -->
@@ -261,6 +346,83 @@
                 </div>
                 {% endfor %}
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Behavior Patterns & Anomaly Detection Row -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="app-card h-100">
+            <div class="app-card-header">
+                <h5 class="app-card-title">
+                    <i class="bi bi-credit-card-2-front text-primary"></i> Payment Method & Day-of-Week Mix
+                </h5>
+            </div>
+            <div class="row g-2 mb-3 text-center">
+                <div class="col-6">
+                    <div class="p-2 rounded bg-light border">
+                        <div class="small text-muted">Weekday Spend ({{ behavior.weekday_count }})</div>
+                        <div class="fw-bold text-dark">{{ behavior.weekday_total | inr }}</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-2 rounded bg-light border">
+                        <div class="small text-muted">Weekend Spend ({{ behavior.weekend_count }})</div>
+                        <div class="fw-bold text-primary">{{ behavior.weekend_total | inr }}</div>
+                    </div>
+                </div>
+            </div>
+            <div style="height: 210px; position: relative;">
+                <canvas id="analyticsPaymentChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="app-card h-100">
+            <div class="app-card-header">
+                <h5 class="app-card-title">
+                    <i class="bi bi-shield-exclamation text-danger"></i> Z-Score Anomaly Detection
+                </h5>
+                <span class="badge bg-light text-muted border">{{ anomalies | length }} Flagged</span>
+            </div>
+            {% if anomalies %}
+            <div class="table-responsive">
+                <table class="table app-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Description</th>
+                            <th class="text-end">Amount</th>
+                            <th class="text-end">Z-Score</th>
+                            <th>Severity</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for a in anomalies %}
+                        <tr>
+                            <td class="fw-semibold small">{{ a.category }}</td>
+                            <td class="small text-muted">{{ a.description }}</td>
+                            <td class="text-end fw-bold text-expense">{{ a.amount | inr }}</td>
+                            <td class="text-end small"><code>{{ a.z_score }}</code> ({{ a.multiplier }}x)</td>
+                            <td>
+                                <span class="badge {% if a.severity == 'HIGH' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                                    {{ a.severity }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state py-4">
+                <div class="empty-state-icon"><i class="bi bi-shield-check text-success"></i></div>
+                <div class="empty-state-title">No Spending Anomalies Detected</div>
+                <div class="empty-state-desc">All expenses this month align closely with your historical Z-score baselines.</div>
+            </div>
+            {% endif %}
         </div>
     </div>
 </div>

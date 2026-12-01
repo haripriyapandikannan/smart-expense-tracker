@@ -6,6 +6,7 @@ from app.services.transaction_service import TransactionService
 from app.services.budget_service import BudgetService
 from app.services.analytics_service import AnalyticsService
 from app.services.report_service import ReportService
+from app.services.pdf_service import PDFReportService
 from app.utils.dates import get_kolkata_today, parse_date_str
 
 reports_bp = Blueprint('reports', __name__)
@@ -110,5 +111,28 @@ def export_monthly_summary_csv():
     return Response(
         csv_data,
         mimetype="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
+
+@reports_bp.route('/export/statement.pdf')
+@login_required
+def export_monthly_statement_pdf():
+    """Export bank-style A4 monthly financial statement as PDF."""
+    today = get_kolkata_today()
+    month = request.args.get('month', today.month, type=int)
+    year = request.args.get('year', today.year, type=int)
+
+    if not (1 <= month <= 12):
+        month = today.month
+    if not (2000 <= year <= 2100):
+        year = today.year
+
+    pdf_bytes = PDFReportService.generate_monthly_statement_pdf(current_user.id, month, year)
+    filename = f"smartspend_statement_{month:02d}_{year}.pdf"
+
+    return Response(
+        pdf_bytes,
+        mimetype="application/pdf",
         headers={"Content-Disposition": f"attachment; filename={filename}"}
     )
