@@ -54,6 +54,7 @@ def create_app(config_name=None):
     from app.routes.reports import reports_bp
     from app.routes.settings import settings_bp
     from app.routes.recurring import recurring_bp
+    from app.routes.mobile_api import mobile_api_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp, url_prefix='/auth')
@@ -66,6 +67,8 @@ def create_app(config_name=None):
     app.register_blueprint(reports_bp, url_prefix='/reports')
     app.register_blueprint(settings_bp, url_prefix='/settings')
     app.register_blueprint(recurring_bp, url_prefix='/recurring')
+    app.register_blueprint(mobile_api_bp, url_prefix='/api/v1')
+    csrf.exempt(mobile_api_bp)
 
     # Error Handlers
     @app.errorhandler(400)
