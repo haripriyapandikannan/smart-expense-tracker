@@ -149,6 +149,82 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     );
   }
 
+  Future<void> _openVoiceImportDialog() async {
+    final voiceCtrl = TextEditingController();
+    bool parsing = false;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          title: const Text('Voice / Spoken Expense Entry'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Tap the keyboard Mic icon to dictate, or choose a spoken sample:',
+                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: voiceCtrl,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    hintText: 'e.g. Spent 250 rupees on Swiggy dinner',
+                    prefixIcon: Icon(Icons.mic, color: Colors.red),
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    ActionChip(
+                      label: const Text('Swiggy 250', style: TextStyle(fontSize: 11)),
+                      onPressed: () => voiceCtrl.text = 'Spent 250 rupees on Swiggy for dinner',
+                    ),
+                    ActionChip(
+                      label: const Text('Uber 180', style: TextStyle(fontSize: 11)),
+                      onPressed: () => voiceCtrl.text = 'Paid 180 for Uber auto via UPI',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: parsing
+                  ? null
+                  : () async {
+                      if (voiceCtrl.text.trim().isEmpty) return;
+                      setDlgState(() => parsing = true);
+                      try {
+                        final res = await ApiService.parseVoice(voiceCtrl.text.trim());
+                        final parsed = res['parsed'] as Map<String, dynamic>;
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (mounted) _openAddSheet(prefill: parsed);
+                      } catch (e) {
+                        setDlgState(() => parsing = false);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: Colors.red),
+                        );
+                      }
+                    },
+              child: parsing
+                  ? const SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Text('Parse & Fill'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _openAddSheet({Map<String, dynamic>? prefill}) async {
     String tType = (prefill?['transaction_type'] ?? 'EXPENSE').toString();
     List<String> cats = tType == 'INCOME' ? _incomeCategories : _expenseCategories;
@@ -342,6 +418,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
+                IconButton.filledTonal(
+                  onPressed: _openVoiceImportDialog,
+                  icon: const Icon(Icons.mic_none, color: Colors.red),
+                  tooltip: 'Voice Expense Entry',
+                ),
+                const SizedBox(width: 4),
                 IconButton.filledTonal(
                   onPressed: _openSmsImportDialog,
                   icon: const Icon(Icons.sms_outlined),

@@ -5,6 +5,7 @@ from app.services.forecast_service import ForecastService
 from app.services.budget_service import BudgetService
 from app.services.intelligence_service import IntelligenceService
 from app.services.ml_service import MLService
+from app.services.chatbot_service import ChatbotService
 from app.utils.dates import get_kolkata_today
 
 analytics_bp = Blueprint('analytics', __name__)
@@ -75,3 +76,20 @@ def api_analytics_data():
         'behavior': behavior,
         'ml_forecast': ml_forecast
     })
+
+
+@analytics_bp.route('/api/chat', methods=['POST'])
+@login_required
+def api_chat():
+    """Conversational AI Financial Assistant endpoint."""
+    data = request.get_json(silent=True) or {}
+    message = data.get('message') or ''
+    month = data.get('month')
+    year = data.get('year')
+    result = ChatbotService.answer_query(
+        current_user.id,
+        message,
+        month=int(month) if month else None,
+        year=int(year) if year else None
+    )
+    return jsonify({'success': True, **result})

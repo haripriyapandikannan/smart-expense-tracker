@@ -317,3 +317,105 @@ function attachMLCategoryPredictor(descInputId, typeSelectId, categorySelectId, 
         }, 320);
     });
 }
+
+// Floating AI Chatbot Drawer
+function toggleAiChatBox() {
+    const box = document.getElementById('aiChatBox');
+    if (box) box.classList.toggle('d-none');
+}
+
+function appendAiChatBubble(text, isUser) {
+    const container = document.getElementById('aiChatMessages');
+    if (!container) return;
+    const div = document.createElement('div');
+    div.className = isUser
+        ? 'p-2 rounded-3 bg-primary text-white small mb-2 ms-4 text-end'
+        : 'p-2 rounded-3 bg-white border small mb-2 me-3 shadow-sm';
+    div.textContent = text;
+    container.appendChild(div);
+    container.scrollTop = container.scrollHeight;
+}
+
+function sendAiChatFromInput() {
+    const input = document.getElementById('aiChatInput');
+    if (!input) return;
+    const msg = input.value.trim();
+    if (!msg) return;
+    input.value = '';
+    sendAiChat(msg);
+}
+
+async function sendAiChat(message) {
+    appendAiChatBubble(message, true);
+    try {
+        const res = await apiRequest('/analytics/api/chat', {
+            method: 'POST',
+            body: JSON.stringify({ message })
+        });
+        appendAiChatBubble(res.reply || 'No response available.', false);
+    } catch (err) {
+        appendAiChatBubble('Sorry, could not reach AI assistant right now.', false);
+    }
+}
+
+// Web Speech API Voice-to-Expense Entry
+function startVoiceExpenseEntry(prefix) {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const statusElem = document.getElementById(prefix === 'quick' ? 'quickVoiceStatus' : 'voiceTranscriptStatus');
+
+    if (!SpeechRec) {
+        const manual = prompt('Your browser does not support live mic capture. Type what you would say (e.g., "Spent 250 on Swiggy dinner"):');
+        if (manual && manual.trim()) parseAndFillVoice(manual.trim(), prefix);
+        return;
+    }
+
+    const rec = new SpeechRec();
+    rec.lang = 'en-IN';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+
+    if (statusElem) statusElem.textContent = 'Listening... Speak now (e.g. "Spent 250 on Swiggy")';
+
+    rec.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        if (statusElem) statusElem.textContent = `Heard: "${transcript}"`;
+        parseAndFillVoice(transcript, prefix);
+    };
+
+    rec.onerror = (event) => {
+        if (statusElem) statusElem.textContent = `Mic error (${event.error}). Try typing or check mic permission.`;
+    };
+
+    rec.start();
+}
+
+async function parseAndFillVoice(transcript, prefix) {
+    try {
+        const res = await apiRequest('/transactions/api/parse-voice', {
+            method: 'POST',
+            body: JSON.stringify({ voice_text: transcript })
+        });
+        if (!res.success || !res.parsed) return;
+        const p = res.parsed;
+
+        if (prefix === 'quick') {
+            document.getElementById('quickTransType').value = p.transaction_type;
+            updateCategorySelect('quickTransCategory', p.transaction_type, p.category);
+            document.getElementById('quickTransAmount').value = p.amount;
+            document.getElementById('quickTransCategory').value = p.category;
+            document.getElementById('quickTransPayment').value = p.payment_method;
+            document.getElementById('quickTransDate').value = p.transaction_date;
+            document.getElementById('quickTransDesc').value = p.description;
+            const hint = document.getElementById('quickTransMlHint');
+            if (hint) {
+                hint.classList.remove('d-none');
+                hint.innerHTML = `<span class="badge bg-success-subtle text-success">Voice + AI: ${p.category} (${p.confidence}%)</span>`;
+            }
+        } else if (typeof applyParsedToAddModal === 'function') {
+            applyParsedToAddModal(p);
+        }
+        showToast(`Voice parsed: ${formatINR(p.amount)} (${p.category})`, 'success');
+    } catch (err) {
+        showToast(err.message, 'danger');
+    }
+}

@@ -5,6 +5,7 @@ import 'transactions_screen.dart';
 import 'budgets_alerts_screen.dart';
 import 'analytics_recurring_screen.dart';
 import 'login_screen.dart';
+import 'ai_chat_sheet.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -49,6 +50,18 @@ class _HomeShellState extends State<HomeShell> {
       appBar: AppBar(
         title: Text(titles[_index], style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 18)),
         actions: [
+          IconButton(
+            onPressed: () {
+              showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+                builder: (_) => const AiChatSheet(),
+              );
+            },
+            icon: const Icon(Icons.smart_toy_outlined),
+            tooltip: 'Ask SmartSpend AI',
+          ),
           IconButton(
             onPressed: _triggerRefresh,
             icon: const Icon(Icons.refresh),

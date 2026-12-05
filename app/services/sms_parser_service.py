@@ -232,3 +232,54 @@ class SmartParserService:
             "confidence": ml_result["confidence"],
             "top_predictions": ml_result["top_predictions"]
         }
+
+    @classmethod
+    def parse_voice_text(cls, voice_text: str, user_id: Optional[int] = None) -> dict:
+        """
+        Parse natural spoken transcript (e.g. 'Spent 250 rupees on Swiggy for dinner'
+        or 'Received 15000 freelance payment') into structured transaction fields.
+        """
+        raw = (voice_text or "").strip()
+        if not raw or len(raw) < 3:
+            raise ValueError("No spoken text received. Please speak or type a phrase like 'Spent 250 on Swiggy'.")
+
+        # Support bare spoken numbers without 'Rs.' (e.g., 'Paid 180 for Uber auto')
+        amount = cls._extract_amount(raw)
+        if amount is None:
+            num_match = re.search(r"\b([0-9]{1,6}(?:\.[0-9]{1,2})?)\b", raw)
+            if num_match:
+                amount = cls._parse_amount_str(num_match.group(1))
+
+        if amount is None:
+            raise ValueError("Could not hear a valid amount. Try saying 'Spent 250 rupees on Swiggy'.")
+
+        t_type = cls._extract_transaction_type(raw)
+        t_date = cls._extract_date(raw)
+        payment_method = cls._extract_payment_method(raw)
+        if "upi" not in raw.lower() and "card" not in raw.lower() and "cash" not in raw.lower() and "bank" not in raw.lower():
+            payment_method = "UPI"
+
+        # Clean spoken filler words for crisp transaction description
+        cleaned_desc = re.sub(
+            r"\b(i|spent|paid|bought|for|rupees|rs|inr|on|via|the|a|an|received|got)\b",
+            " ",
+            raw,
+            flags=re.IGNORECASE
+        )
+        cleaned_desc = re.sub(r"\b[0-9]+(?:\.[0-9]{1,2})?\b", " ", cleaned_desc)
+        cleaned_desc = re.sub(r"\s+", " ", cleaned_desc).strip(" .,-")
+        description = cleaned_desc.title()[:120] if cleaned_desc else raw[:120]
+
+        ml_result = MLService.predict_category(raw, transaction_type=t_type, user_id=user_id)
+
+        return {
+            "source": "VOICE_INPUT",
+            "transaction_type": t_type,
+            "amount": float(amount),
+            "transaction_date": t_date.isoformat(),
+            "payment_method": payment_method,
+            "description": description,
+            "category": ml_result["predicted_category"],
+            "confidence": ml_result["confidence"],
+            "top_predictions": ml_result["top_predictions"]
+        }

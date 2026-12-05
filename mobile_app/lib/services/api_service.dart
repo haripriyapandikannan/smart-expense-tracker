@@ -163,6 +163,30 @@ class ApiService {
     return _handleResponse(res);
   }
 
+  static Future<Map<String, dynamic>> parseVoice(String voiceText) async {
+    final base = await getBaseUrl();
+    final res = await http
+        .post(
+          Uri.parse('$base/ml/parse-voice'),
+          headers: await _headers(),
+          body: jsonEncode({'voice_text': voiceText}),
+        )
+        .timeout(const Duration(seconds: 20));
+    return _handleResponse(res);
+  }
+
+  static Future<Map<String, dynamic>> chatWithAi(String message) async {
+    final base = await getBaseUrl();
+    final res = await http
+        .post(
+          Uri.parse('$base/chat'),
+          headers: await _headers(),
+          body: jsonEncode({'message': message}),
+        )
+        .timeout(const Duration(seconds: 25));
+    return _handleResponse(res);
+  }
+
   static Future<Map<String, dynamic>> getBudgets(int month, int year) async {
     final base = await getBaseUrl();
     final res = await http

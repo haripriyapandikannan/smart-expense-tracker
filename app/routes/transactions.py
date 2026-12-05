@@ -190,3 +190,16 @@ def parse_receipt():
         return jsonify({'success': True, 'parsed': parsed})
     except ValueError as e:
         return jsonify({'success': False, 'error': str(e)}), 400
+
+
+@transactions_bp.route('/api/parse-voice', methods=['POST'])
+@login_required
+def parse_voice():
+    """Parse natural spoken expense/income transcript into structured transaction data."""
+    data = request.get_json(silent=True) or {}
+    voice_text = data.get('voice_text') or ''
+    try:
+        parsed = SmartParserService.parse_voice_text(voice_text, user_id=current_user.id)
+        return jsonify({'success': True, 'parsed': parsed})
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400

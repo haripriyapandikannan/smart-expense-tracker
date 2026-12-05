@@ -18,6 +18,7 @@ from app.services.ml_service import MLService
 from app.services.sms_parser_service import SmartParserService
 from app.services.recurring_service import RecurringService
 from app.services.goal_service import GoalService
+from app.services.chatbot_service import ChatbotService
 from app.utils.dates import get_kolkata_today
 from app.utils.validators import validate_email_format
 
@@ -242,6 +243,27 @@ def mobile_parse_sms():
         return jsonify({'success': True, 'parsed': parsed})
     except ValueError as e:
         return jsonify({'success': False, 'error': str(e)}), 400
+
+
+@mobile_api_bp.route('/ml/parse-voice', methods=['POST'])
+@token_required
+def mobile_parse_voice():
+    data = request.get_json(silent=True) or {}
+    voice_text = data.get('voice_text') or ''
+    try:
+        parsed = SmartParserService.parse_voice_text(voice_text, user_id=g.api_user.id)
+        return jsonify({'success': True, 'parsed': parsed})
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+
+
+@mobile_api_bp.route('/chat', methods=['POST'])
+@token_required
+def mobile_chat():
+    data = request.get_json(silent=True) or {}
+    message = data.get('message') or ''
+    result = ChatbotService.answer_query(g.api_user.id, message)
+    return jsonify({'success': True, **result})
 
 
 @mobile_api_bp.route('/budgets', methods=['GET', 'POST'])
